@@ -101,6 +101,7 @@ class AgentLoopConfig(SimpleStreamOptions):
     transform_context: Callable[[list[AgentMessage], asyncio.Event | None], Awaitable[list[AgentMessage]]] | None = None
 
     before_model_invocation: BeforeModelInvocation | None = None
+    model_policy: Any | None = None  # trusted host BoundModelPolicy
 
     # Resolves API key dynamically per call
     get_api_key: Callable[[str], str | None | Awaitable[str | None]] | None = None

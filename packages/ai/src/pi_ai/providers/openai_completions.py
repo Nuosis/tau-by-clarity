@@ -160,6 +160,7 @@ async def stream_simple(
         api_key=opts.api_key or None,
         base_url=base_url,
         default_headers=extra_headers or None,
+        **({"max_retries": opts.max_retries} if opts.max_retries is not None else {}),
     )
 
     # Transform messages for cross-provider compatibility
@@ -355,6 +356,8 @@ async def stream_simple(
                         )
 
         # Build final message
+        if finish_reason is None:
+            raise RuntimeError("Incomplete OpenAI Chat Completions stream: missing finish reason")
         stop_reason_map = {"stop": "stop", "length": "length", "tool_calls": "toolUse"}
         stop_reason = stop_reason_map.get(finish_reason or "", "stop")
         if tool_indices and stop_reason == "stop":

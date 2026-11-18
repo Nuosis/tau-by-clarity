@@ -526,6 +526,16 @@ async def _stream_assistant_attempt(
             selected_model = selection.model
             selected_reasoning = selection.reasoning
 
+    # A host-owned policy is authoritative over advisory hooks on every call.
+    policy_call = None
+    if config.model_policy is not None:
+        policy_call = config.model_policy.authorize(ModelInvocation(
+            model=selected_model, reasoning=selected_reasoning,
+            context=llm_context, session_id=config.session_id,
+        ))
+        selected_model = policy_call.selection.model
+        selected_reasoning = policy_call.selection.reasoning
+
     # A static key belongs to the configured provider, not a routed provider.
     resolved_api_key = config.api_key if selected_model.provider == config.model.provider else None
     if config.get_api_key:
@@ -533,6 +543,9 @@ async def _stream_assistant_attempt(
         if inspect.isawaitable(key_result):
             key_result = await key_result
         resolved_api_key = key_result or resolved_api_key
+
+    if policy_call is not None and not resolved_api_key:
+        config.model_policy.hold(policy_call, "credentials_unavailable")
 
     from pi_ai import SimpleStreamOptions
     stream_opts = SimpleStreamOptions(
@@ -546,17 +559,23 @@ async def _stream_assistant_attempt(
         transport=config.transport,
         cache_retention=config.cache_retention,
         session_id=config.session_id,
-        on_payload=config.on_payload,
+        on_payload=(config.model_policy.payload_guard(policy_call, config.on_payload)
+                    if policy_call is not None else config.on_payload),
         on_response=config.on_response,
         headers=config.headers,
         max_retry_delay_ms=config.max_retry_delay_ms,
-        metadata=config.metadata,
+        # Each managed generation has one authorization, so no hidden SDK attempts.
+        max_retries=0 if policy_call is not None else config.max_retries,
+        metadata=({**(config.metadata or {}), "model_policy_call_id": policy_call.call_id}
+                  if policy_call is not None else config.metadata),
     )
 
     partial_message: AssistantMessage | None = None
     added_partial = False
 
     response_stream = fn(selected_model, llm_context, stream_opts)
+    if policy_call is not None:
+        response_stream = config.model_policy.observe(policy_call, response_stream)
 
     async for event in response_stream:
         if event.type == "start":

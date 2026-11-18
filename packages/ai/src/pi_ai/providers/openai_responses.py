@@ -69,12 +69,20 @@ def stream_openai_responses(
             async for event in openai_stream:
                 raw_response_events.append(event)
                 event_type = event.get("type") if isinstance(event, dict) else getattr(event, "type", None)
-                if event_type == "response.completed":
+                if event_type in {"response.completed", "response.incomplete"}:
                     final_response = (
                         event.get("response")
                         if isinstance(event, dict)
                         else getattr(event, "response", None)
                     )
+                    if event_type == "response.incomplete":
+                        details = (
+                            final_response.get("incomplete_details")
+                            if isinstance(final_response, dict)
+                            else getattr(final_response, "incomplete_details", None)
+                        )
+                        reason = details.get("reason") if isinstance(details, dict) else getattr(details, "reason", None)
+                        raise RuntimeError(f"OpenAI Responses incomplete terminal: {reason or 'unspecified provider reason'}")
                 yield event
 
         async def notify_response() -> None:
@@ -96,7 +104,7 @@ def stream_openai_responses(
 
         try:
             api_key = opts.get("api_key") or get_env_api_key(model.provider) or ""
-            client = _create_client(model, context, api_key, opts.get("headers"))
+            client = _create_client(model, context, api_key, opts.get("headers"), opts.get("max_retries"))
             internal_tool_name_map = build_responses_tool_name_map(
                 list(getattr(context, "tools", None) or [])
             )
@@ -128,6 +136,8 @@ def stream_openai_responses(
                 apply_service_tier_pricing=_apply_service_tier_pricing,
                 tool_name_map=provider_tool_name_map,
             )
+            if final_response is None:
+                raise RuntimeError("Incomplete OpenAI Responses stream: missing terminal response")
             await notify_response()
 
             if output.stop_reason in ("aborted", "error"):
@@ -179,6 +189,7 @@ def _create_client(
     context: "Context",
     api_key: str,
     options_headers: dict[str, str] | None = None,
+    max_retries: int | None = None,
 ) -> Any:
     import openai
 
@@ -197,6 +208,7 @@ def _create_client(
     kwargs: dict[str, Any] = {
         "api_key": api_key or "dummy",
         "default_headers": headers if headers else None,
+        "max_retries": max_retries,
     }
     if base_url:
         kwargs["base_url"] = base_url

@@ -75,3 +75,12 @@ __all__ = [
     "StreamFn",
     "ThinkingLevel",
 ]
+
+# Host-owned managed invocation policy (not enabled by importing Tau).
+from .model_policy import (
+    Assignment, BoundModelPolicy, DutyRule, JsonlPolicyAudit,
+    ModelCapability, ModelPolicy, ModelProfile, PolicyHeld,
+)
+
+__all__ += ["Assignment", "BoundModelPolicy", "DutyRule", "JsonlPolicyAudit",
+            "ModelCapability", "ModelPolicy", "ModelProfile", "PolicyHeld"]
