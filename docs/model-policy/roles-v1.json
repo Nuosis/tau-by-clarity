@@ -1,0 +1,85 @@
+{
+  "version": "clarity-roles-v1",
+  "rules": [
+    {
+      "role": "project_manager",
+      "duty": "planning",
+      "primary": {
+        "provider": "openai",
+        "model": "gpt-6-astra",
+        "reasoning": "medium"
+      },
+      "fallbacks": []
+    },
+    {
+      "role": "coordinator",
+      "duty": "complex_coordination",
+      "primary": {
+        "provider": "openai",
+        "model": "gpt-6-astra",
+        "reasoning": "medium"
+      },
+      "fallbacks": []
+    },
+    {
+      "role": "engineering",
+      "duty": "implementation",
+      "primary": {
+        "provider": "openai",
+        "model": "gpt-6.1-sol",
+        "reasoning": "high"
+      },
+      "fallbacks": []
+    },
+    {
+      "role": "code_reviewer",
+      "duty": "code_review",
+      "primary": {
+        "provider": "openai",
+        "model": "gpt-6.1-sol",
+        "reasoning": "high"
+      },
+      "fallbacks": []
+    },
+    {
+      "role": "ui_reviewer",
+      "duty": "functional_assessment",
+      "primary": {
+        "provider": "openai",
+        "model": "gpt-6.1-sol",
+        "reasoning": "high"
+      },
+      "fallbacks": []
+    },
+    {
+      "role": "security",
+      "duty": "diagnosis",
+      "primary": {
+        "provider": "openai",
+        "model": "gpt-6-astra",
+        "reasoning": "medium"
+      },
+      "fallbacks": []
+    },
+    {
+      "role": "security",
+      "duty": "implementation",
+      "primary": {
+        "provider": "openai",
+        "model": "gpt-6.1-sol",
+        "reasoning": "high"
+      },
+      "fallbacks": []
+    },
+    {
+      "role": "security",
+      "duty": "verification",
+      "primary": {
+        "provider": "openai",
+        "model": "gpt-6.1-sol",
+        "reasoning": "high"
+      },
+      "fallbacks": []
+    }
+  ]
+}

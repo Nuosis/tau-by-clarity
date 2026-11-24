@@ -120,6 +120,8 @@ class StreamOptions(BaseModel):
     ) = None
     headers: dict[str, str] | None = None
     max_retry_delay_ms: int | None = 60000
+    # Native OpenAI SDK retries; None retains the provider's existing default.
+    max_retries: int | None = Field(default=None, ge=0)
     metadata: dict[str, Any] | None = None
 
     model_config = {"arbitrary_types_allowed": True}
